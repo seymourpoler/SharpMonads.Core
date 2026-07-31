@@ -75,4 +75,9 @@ public readonly record struct Either<TLeft, TRight>
             action();
         }
     }
+
+    public void IfRight(Action action)
+    {
+        action();
+    }
 }

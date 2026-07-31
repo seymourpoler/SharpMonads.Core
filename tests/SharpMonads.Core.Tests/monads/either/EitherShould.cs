@@ -257,4 +257,16 @@ public class EitherShould
         
         Assert.Throws<ArgumentNullException>(() => either.IfLeft(null));
     }
+    
+    [Test]
+    public async Task InvokeTheMethodTheRightBranchWhenItIsRight()
+    {
+        var either = Either<string, int>.FromRight(24);
+        var invoked = false;
+        
+        either.IfRight(() =>{invoked = true;});
+        
+        await Assert.That(invoked).IsTrue();
+    }
+    
 }
