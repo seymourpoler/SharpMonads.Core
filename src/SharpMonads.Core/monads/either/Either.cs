@@ -79,6 +79,9 @@ public readonly record struct Either<TLeft, TRight>
     public void IfRight(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        action();
+        if (IsRight)
+        {
+            action();
+        }
     }
 }

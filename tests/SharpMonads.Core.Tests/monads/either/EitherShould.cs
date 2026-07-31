@@ -251,7 +251,7 @@ public class EitherShould
     }
     
     [Test]
-    public async Task ThrowArgumentNullExceptionWhenItIsNull()
+    public async Task ThrowArgumentNullExceptionWhenLeftIsNull()
     {
         var either = Either<string, int>.FromRight(42);
         
@@ -270,10 +270,21 @@ public class EitherShould
     }
 
     [Test]
-    public async Task ThrowArgumentExceptionWhenItIsNull()
+    public async Task ThrowArgumentNullExceptionWhenRightIsNull()
     {
         var either = Either<string, int>.FromRight(42);
         
-        Assert.Throws<ArgumentNullException>(() => either.IfLeft(null));
+        Assert.Throws<ArgumentNullException>(() => either.IfRight(null));
+    }
+    
+    [Test]
+    public async Task NotInvokeTheMethodTheRightBranchWhenItIsLeft()
+    {
+        var either = Either<string, int>.FromLeft("error");
+        var invoked = false;
+        
+        either.IfRight(() => {invoked = true;});
+        
+        await Assert.That(invoked).IsFalse();
     }
 }
