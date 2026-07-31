@@ -66,4 +66,13 @@ public readonly record struct Either<TLeft, TRight>
         ArgumentNullException.ThrowIfNull(onRight);
         return IsRight ? onRight(right!) : onLeft(left!);
     }
+
+    public void IfLeft(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (IsLeft)
+        {
+            action();
+        }
+    }
 }

@@ -13,13 +13,16 @@ public class EitherShould
     [Arguments(-3)]
     public async Task SatisfyTheLeftIdentityLaw(int value)
     {
-        await Assert.That(Either<string, int>.FromRight(value).Bind(Increment)).IsEqualTo(Increment(value));
+        var either = Either<string, int>.FromRight(value).Bind(Increment);
+        
+        await Assert.That(either).IsEqualTo(Increment(value));
     }
 
     [Test]
     public async Task SatisfyTheRightIdentityLawForRight()
     {
         var either = Either<string, int>.FromRight(42);
+        
         await Assert.That(either.Bind(Either<string, int>.FromRight)).IsEqualTo(either);
     }
 
@@ -27,6 +30,7 @@ public class EitherShould
     public async Task SatisfyTheRightIdentityLawForLeft()
     {
         var either = Either<string, int>.FromLeft("boom");
+        
         await Assert.That(either.Bind(Either<string, int>.FromRight)).IsEqualTo(either);
     }
 
@@ -38,6 +42,7 @@ public class EitherShould
         var either = Either<string, int>.FromRight(value);
         var chained = either.Bind(Increment).Bind(Double);
         var nested = either.Bind(x => Increment(x).Bind(Double));
+        
         await Assert.That(chained).IsEqualTo(nested);
     }
 
@@ -45,13 +50,17 @@ public class EitherShould
     public async Task MapConsistentlyWithBind()
     {
         var either = Either<string, int>.FromRight(7);
-        await Assert.That(either.Map(x => x + 100)).IsEqualTo(either.Bind(x => Either<string, int>.FromRight(x + 100)));
+        var expected = either.Bind(x => Either<string, int>.FromRight(x + 100));
+        var result = either.Map(x => x + 100);
+
+        await Assert.That(result).IsEqualTo(expected);
     }
     
     [Test]
     public async Task MatchTheRightBranchWhenItIsRight()
     {
         var label = Either<string, int>.FromRight(5).Match(e => $"left {e}", x => $"right {x}");
+        
         await Assert.That(label).IsEqualTo("right 5");
     }
 
@@ -59,6 +68,7 @@ public class EitherShould
     public async Task MatchTheLeftBranchWhenItIsLeft()
     {
         var label = Either<string, int>.FromLeft("boom").Match(e => $"left {e}", x => $"right {x}");
+        
         await Assert.That(label).IsEqualTo("left boom");
     }
 
@@ -94,6 +104,7 @@ public class EitherShould
     public async Task TransformTheLeftValueWithMapLeft()
     {
         var either = Either<string, int>.FromLeft("boom").MapLeft(e => e.Length);
+        
         await Assert.That(either).IsEqualTo(Either<int, int>.FromLeft(4));
     }
 
@@ -115,6 +126,7 @@ public class EitherShould
     public async Task ThrowWhenAccessingTheRightOfALeft()
     {
         var left = Either<string, int>.FromLeft("boom");
+        
         await Assert.That(() => left.Right).Throws<InvalidOperationException>();
     }
 
@@ -122,6 +134,7 @@ public class EitherShould
     public async Task ThrowWhenAccessingTheLeftOfARight()
     {
         var right = Either<string, int>.FromRight(1);
+        
         await Assert.That(() => right.Left).Throws<InvalidOperationException>();
     }
 
@@ -129,27 +142,28 @@ public class EitherShould
     public async Task ProduceTheSameResultWithLinqQuerySyntax()
     {
         var either = Either<string, int>.FromRight(3);
-
         var query =
             from x in either
             from y in Increment(x)
             select x + y;
 
-        var chained = either.Bind(x => Increment(x).Map(y => x + y));
+        var result = either.Bind(x => Increment(x).Map(y => x + y));
 
-        await Assert.That(query).IsEqualTo(chained);
+        await Assert.That(query).IsEqualTo(result);
         await Assert.That(query).IsEqualTo(Either<string, int>.FromRight(7));
     }
 
     [Test]
     public async Task ShortCircuitTheLinqQueryOnLeft()
     {
+        var expected = Either<string, int>.FromLeft("boom");
+        
         var query =
             from x in Either<string, int>.FromLeft("boom")
             from y in Increment(x)
             select x + y;
 
-        await Assert.That(query).IsEqualTo(Either<string, int>.FromLeft("boom"));
+        await Assert.That(query).IsEqualTo(expected);
     }
 
     [Test]
@@ -212,5 +226,27 @@ public class EitherShould
 
         await Assert.That(invoked).IsFalse();
         await Assert.That(either).IsEqualTo(Either<string, int>.FromLeft("boom"));
+    }
+
+    [Test]
+    public async Task InvokeTheMethodTheLeftBranchWhenItIsLeft()
+    {
+        var either = Either<string, int>.FromLeft("error");
+        var invoked = false;
+        
+        either.IfLeft(() =>{invoked = true;});
+        
+        await Assert.That(invoked).IsTrue();
+    }
+    
+    [Test]
+    public async Task NotInvokeTheMethodTheLeftBranchWhenItIsRight()
+    {
+        var either = Either<string, int>.FromRight(42);
+        var invoked = false;
+        
+        either.IfLeft(() => {invoked = true;});
+        
+        await Assert.That(invoked).IsFalse();
     }
 }
