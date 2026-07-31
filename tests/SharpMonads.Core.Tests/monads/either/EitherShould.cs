@@ -63,6 +63,84 @@ public class EitherShould
     }
 
     [Test]
+    public async Task ThrowWhenOnLeftHandlerIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        
+        await Assert.That(() => either.Match(null!, x => x)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task ThrowWhenOnRightHandlerIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        
+        await Assert.That(() => either.Match(e => e, null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task NotInvokeTheUnusedBranchHandler()
+    {
+        var onRightInvoked = false;
+        var onLeftInvoked = false;
+
+        var leftLabel = Either<string, int>.FromLeft("boom").Match(
+            e => $"left {e}",
+            x =>
+            {
+                onRightInvoked = true;
+                return $"right {x}";
+            });
+
+        var rightLabel = Either<string, int>.FromRight(5).Match(
+            e =>
+            {
+                onLeftInvoked = true;
+                return $"left {e}";
+            },
+            x => $"right {x}");
+
+        await Assert.That(leftLabel).IsEqualTo("left boom");
+        await Assert.That(rightLabel).IsEqualTo("right 5");
+        await Assert.That(onRightInvoked).IsFalse();
+        await Assert.That(onLeftInvoked).IsFalse();
+    }
+
+    [Test]
+    public async Task ThrowWhenTheBinderIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        
+        await Assert.That(() => either.Bind<string>(null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task ReturnTheBinderResultDirectlyWhenItIsLeft()
+    {
+        var either = Either<string, int>.FromRight(5)
+            .Bind(x => Either<string, int>.FromLeft("boom"));
+
+        await Assert.That(either).IsEqualTo(Either<string, int>.FromLeft("boom"));
+        await Assert.That(either.IsLeft).IsTrue();
+    }
+
+    [Test]
+    public async Task TransformTheRightValueWithMap()
+    {
+        var either = Either<string, int>.FromRight(7).Map(x => x * 2);
+        
+        await Assert.That(either).IsEqualTo(Either<string, int>.FromRight(14));
+    }
+
+    [Test]
+    public async Task ThrowWhenTheMapperIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        
+        await Assert.That(() => either.Map<int>(null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
     public async Task NotInvokeTheBinderAndPreserveTheLeftWhenItIsLeft()
     {
         var invoked = false;
