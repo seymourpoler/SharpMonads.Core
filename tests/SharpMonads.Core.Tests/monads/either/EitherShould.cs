@@ -63,6 +63,48 @@ public class EitherShould
     }
 
     [Test]
+    public async Task ThrowWhenOnLeftHandlerIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        await Assert.That(() => either.Match(null!, x => x)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task ThrowWhenOnRightHandlerIsNull()
+    {
+        var either = Either<string, int>.FromRight(1);
+        await Assert.That(() => either.Match(e => e, null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task NotInvokeTheUnusedBranchHandler()
+    {
+        var onRightInvoked = false;
+        var onLeftInvoked = false;
+
+        var leftLabel = Either<string, int>.FromLeft("boom").Match(
+           onLeft: e => $"left {e}",
+           onRight: x =>
+            {
+                onRightInvoked = true;
+                return $"right {x}";
+            });
+
+        var rightLabel = Either<string, int>.FromRight(5).Match(
+           onLeft: e =>
+            {
+                onLeftInvoked = true;
+                return $"left {e}";
+            },
+            onRight: x => $"right {x}");
+
+        await Assert.That(leftLabel).IsEqualTo("left boom");
+        await Assert.That(rightLabel).IsEqualTo("right 5");
+        await Assert.That(onRightInvoked).IsFalse();
+        await Assert.That(onLeftInvoked).IsFalse();
+    }
+
+    [Test]
     public async Task NotInvokeTheBinderAndPreserveTheLeftWhenItIsLeft()
     {
         var invoked = false;
