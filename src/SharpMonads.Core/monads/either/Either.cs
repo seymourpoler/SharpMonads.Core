@@ -74,6 +74,7 @@ public readonly record struct Either<TLeft, TRight>
         {
             return;
         }
+        
         action();
     }
 
@@ -84,6 +85,7 @@ public readonly record struct Either<TLeft, TRight>
         {
             return;
         }
+        
         action();
     }
 }
