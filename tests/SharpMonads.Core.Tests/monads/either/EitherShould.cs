@@ -249,4 +249,12 @@ public class EitherShould
         
         await Assert.That(invoked).IsFalse();
     }
+    
+    [Test]
+    public async Task ThrowArgumentNullExceptionWhenItIsNull()
+    {
+        var either = Either<string, int>.FromRight(42);
+        
+        Assert.Throws<ArgumentNullException>(() => either.IfLeft(null));
+    }
 }
