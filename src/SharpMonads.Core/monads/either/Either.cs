@@ -70,18 +70,20 @@ public readonly record struct Either<TLeft, TRight>
     public void IfLeft(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (IsLeft)
+        if (IsRight)
         {
-            action();
+            return;
         }
+        action();
     }
 
     public void IfRight(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (IsRight)
+        if (IsLeft)
         {
-            action();
+            return;
         }
+        action();
     }
 }
