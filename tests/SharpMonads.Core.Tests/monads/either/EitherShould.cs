@@ -112,6 +112,14 @@ public class EitherShould
     }
 
     [Test]
+    public async Task ThrowWhenMapLeftMapperIsNull()
+    {
+        var either = Either<string, int>.FromLeft("boom");
+        
+        await Assert.That(() => either.MapLeft<int>(null!)).Throws<ArgumentNullException>();
+    }
+
+    [Test]
     public async Task ThrowWhenAccessingTheRightOfALeft()
     {
         var left = Either<string, int>.FromLeft("boom");
